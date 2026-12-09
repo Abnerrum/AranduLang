@@ -1,0 +1,17 @@
+# Nós independentes: o nó cloud é simulado no próprio PC.
+node campus local http://127.0.0.1:8761
+node cloud_demo cloud http://127.0.0.1:8762
+policy public local,cloud
+policy restricted local
+data community public "community.json"
+data scores restricted "scores.json"
+parallel
+    task connections = degree community
+    task communities = components community
+    task average = mean scores score
+    task distribution = frequency scores category
+end
+show connections
+show communities
+show average
+show distribution
