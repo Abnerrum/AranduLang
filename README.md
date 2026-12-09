@@ -8,6 +8,47 @@ Versão experimental 0.1.0 | Projeto de Extensão Integrador — Computação Di
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
 
+## Arquitetura e visão tecnológica
+
+As imagens abaixo distinguem o protótipo publicado das propostas de evolução do projeto. A AranduLang tem como objetivo integrar linguagem própria, computação distribuída e inteligência artificial.
+
+### 1. Visão geral
+
+![Arquitetura geral da AranduLang](assets/architecture/01-visao-geral.svg)
+
+### 2. Runtime atual — v0.1.0
+
+![Arquitetura de execução atual](assets/architecture/02-runtime-atual.svg)
+
+### 3. Compilador e máquina virtual — planejados
+
+![Arquitetura do compilador](assets/architecture/03-compilador.svg)
+
+### 4. Integração com inteligência artificial — planejada
+
+![Arquitetura de IA](assets/architecture/04-integracao-ia.svg)
+
+### 5. Infraestrutura híbrida e nuvem — planejada
+
+![Arquitetura cloud](assets/architecture/05-nuvem.svg)
+
+### 6. Ecossistema próprio — visão de longo prazo
+
+![Ecossistema Arandu](assets/architecture/06-ecossistema.svg)
+
+### Tecnologias e disciplinas
+
+| Disciplina | Aplicação |
+|---|---|
+| Computação Paralela | Concorrência entre tarefas; particionamento futuro |
+| Mineração de Dados e Grafos | Operações de estatística e grafos; algoritmos avançados futuros |
+| Empreendedorismo | Validação de público, comunidade, treinamento e suporte |
+| Ética em IA | Políticas de colocação e auditoria; segurança e avaliação de vieses futuras |
+| Projeto Integrador | Oficinas de extensão, documentação e validação experimental |
+| Sistemas Distribuídos e Computação em Nuvem | Workers HTTP locais; infraestrutura real futura |
+
+Python 3.10+ e biblioteca padrão são a base atual. Dockerfile disponível (build não validado). Integrações futuras propostas: scikit-learn, PyTorch, modelos locais, Rust, comunicação autenticada e ferramentas de observabilidade. A arquitetura futura não é uma afirmação de funcionalidades já entregues.
+
 ## Começar (Windows, Linux, macOS)
 
 Instale Python 3.10 ou superior. Clone este repositório, abra a pasta AranduLang no VS Code e execute no terminal:
