@@ -4,9 +4,44 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.1.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.2.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Novidades da versão 0.2.0
+
+A linguagem agora possui um modo de execução local com variáveis, funções, operações matemáticas, condições e laços de repetição. O interpretador avalia explicitamente um subconjunto de AST de expressões do Python, sem eval ou exec arbitrário.
+
+```text
+fn square(x)
+    return x * x
+end
+
+let total = 0
+let i = 1
+while i <= 5
+    set total = total + square(i)
+    set i = i + 1
+end
+
+if total == 55
+    print "AranduLang: OK"
+else
+    print "Erro"
+end
+print total
+```
+
+```bash
+python -m arandu --version
+python -m arandu exec examples/hello.aru
+python -m arandu demo
+python -m unittest discover -s tests -v
+```
+
+Resultado da demonstração local: AranduLang: OK, seguido de 55. Os 19 testes locais abrangem a DSL distribuída anterior e as novas estruturas da linguagem. Consulte a [gramática e referência experimental](docs/LINGUAGEM.md).
+
+O modo exec ainda é local e separado de run (DSL distribuída). Funções personalizadas ainda não são distribuídas. IA, compilador independente, máquina virtual e nuvem real permanecem planejados.
 
 ## Arquitetura e visão tecnológica
 
@@ -85,7 +120,7 @@ show average
 show distribution
 ```
 
-Gramática informal: `node N ZONE URL`, `policy LABEL ZONES`, `data N LABEL PATH`, `task N = OP DATA [FIELD]`, `parallel` / `end`, `show N`. Comentários começam com `#`. Strings com espaços podem usar aspas. Os caminhos são relativos ao arquivo `.aru`. As operações são fixas: `mean`, `frequency`, `degree`, `components`. Para grafos, use listas JSON de arestas não direcionadas, sem laços; arestas repetidas são deduplicadas e nós isolados não são representados. `components` encontra componentes conexos, não comunidades por modularidade. `frequency` converte categorias em strings. Não há funções personalizadas, variáveis gerais ou treinamento de IA nesta versão.
+Gramática informal: `node N ZONE URL`, `policy LABEL ZONES`, `data N LABEL PATH`, `task N = OP DATA [FIELD]`, `parallel` / `end`, `show N`. Comentários começam com `#`. Strings com espaços podem usar aspas. Os caminhos são relativos ao arquivo `.aru`. As operações são fixas: `mean`, `frequency`, `degree`, `components`. Para grafos, use listas JSON de arestas não direcionadas, sem laços; arestas repetidas são deduplicadas e nós isolados não são representados. `components` encontra componentes conexos, não comunidades por modularidade. `frequency` converte categorias em strings. No modo distribuído run ainda não há funções personalizadas, variáveis gerais ou treinamento de IA. O modo local exec oferece funções e variáveis.
 
 ## Execução manual
 
@@ -123,4 +158,4 @@ Dockerfile incluído; build não validado neste ambiente. Para desenvolvimento, 
 
 ## Próximas versões
 
-Gramática formal, AST, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.
+Lexer independente, AST próprio, integração entre funções locais e distribuídas, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.

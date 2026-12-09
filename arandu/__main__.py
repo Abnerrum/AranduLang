@@ -3,6 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
 from arandu.engine import Engine, compute
+from arandu.language import Interpreter
 
 
 def worker(host, port, zone, token):
@@ -47,11 +48,16 @@ def demo():
 
 
 def main():
-    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.1.0')
+    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.2.0')
     sub=p.add_subparsers(dest='cmd',required=True)
     run=sub.add_parser('run'); run.add_argument('file'); run.add_argument('--audit',default='audit.jsonl')
     w=sub.add_parser('worker'); w.add_argument('--host',default='127.0.0.1'); w.add_argument('--port',type=int,required=True); w.add_argument('--zone',choices=['local','cloud'],required=True)
+    local=sub.add_parser('exec', help='executa programa local'); local.add_argument('file')
     sub.add_parser('demo'); a=p.parse_args()
+    if a.cmd=='exec':
+        try: Interpreter().run(Path(a.file).read_text(encoding='utf-8'))
+        except (ValueError, RuntimeError, ArithmeticError, OSError, TypeError) as e: p.exit(1, f'AranduLang: {e}\n')
+        return
     if a.cmd=='demo': return demo()
     token=os.environ.get('ARANDU_TOKEN','')
     if len(token)<16: p.error('defina ARANDU_TOKEN com pelo menos 16 caracteres')
