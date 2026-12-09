@@ -1,5 +1,9 @@
 # AranduLang — Distributed Intelligence
 
+<p align="center">
+  <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
+</p>
+
 Versão experimental 0.1.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
