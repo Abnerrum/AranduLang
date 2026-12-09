@@ -4,9 +4,27 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.3.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.4.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Novidades da versão 0.4.0 — Núcleo próprio e Arandu Studio
+
+- Lexer de expressões, parser de precedência e AST próprios, sem dependência de ast.parse do Python.
+- Interpretador local e funções distribuídas usando a mesma representação de expressões.
+- Arandu Studio: editor web local e terminal de resultados com execução real.
+- Servidor HTTP local com API de execução e verificações de requisição.
+- 35 testes aprovados localmente, incluindo API HTTP e compatibilidade com as versões anteriores.
+
+```bash
+python -m arandu serve
+```
+
+Abra http://127.0.0.1:8080 após iniciar o servidor. Para outra porta, utilize `python -m arandu serve --port 8081`.
+
+![Núcleo e Studio v0.4](assets/architecture/08-studio.svg)
+
+Veja [a documentação do servidor e do núcleo](docs/STUDIO.md). O editor executa o modo local; os modos distribuídos continuam disponíveis na CLI. O servidor não é seguro para exposição pública. A implementação ainda é em Python; compilador, VM, treinamento de IA e implantação cloud real são etapas futuras.
 
 ## Novidades da versão 0.3.0 — Funções distribuídas
 
@@ -40,7 +58,7 @@ Veja a [documentação do processamento paralelo](docs/PARALELISMO.md). O modo m
 
 ## Novidades da versão 0.2.0
 
-A linguagem agora possui um modo de execução local com variáveis, funções, operações matemáticas, condições e laços de repetição. O interpretador avalia explicitamente um subconjunto de AST de expressões do Python, sem eval ou exec arbitrário.
+A linguagem agora possui um modo de execução local com variáveis, funções, operações matemáticas, condições e laços de repetição. Na v0.2 o interpretador usava um subconjunto da AST do Python; desde a v0.4 utiliza um lexer e parser próprios.
 
 ```text
 fn square(x)
@@ -188,4 +206,4 @@ Dockerfile incluído; build não validado neste ambiente. Para desenvolvimento, 
 
 ## Próximas versões
 
-Lexer independente, AST próprio, unificação das gramáticas exec/run/map, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.
+Unificação das gramáticas exec/run/map, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.

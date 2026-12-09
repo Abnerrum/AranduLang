@@ -51,13 +51,17 @@ def demo(parallel=False):
 
 
 def main():
-    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.3.0')
+    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.4.0')
     sub=p.add_subparsers(dest='cmd',required=True)
     run=sub.add_parser('run'); run.add_argument('file'); run.add_argument('--audit',default='audit.jsonl')
     w=sub.add_parser('worker'); w.add_argument('--host',default='127.0.0.1'); w.add_argument('--port',type=int,required=True); w.add_argument('--zone',choices=['local','cloud'],required=True)
     local=sub.add_parser('exec', help='executa programa local'); local.add_argument('file')
     m=sub.add_parser('map', help='executa funções em workers'); m.add_argument('file'); m.add_argument('--audit',default='audit.jsonl')
+    studio=sub.add_parser('serve'); studio.add_argument('--port',type=int,default=8080)
     sub.add_parser('parallel-demo'); sub.add_parser('demo'); a=p.parse_args()
+    if a.cmd=='serve':
+        from arandu.server import serve
+        return serve(a.port)
     if a.cmd=='exec':
         try: Interpreter().run(Path(a.file).read_text(encoding='utf-8'))
         except (ValueError, RuntimeError, ArithmeticError, OSError, TypeError) as e: p.exit(1, f'AranduLang: {e}\n')

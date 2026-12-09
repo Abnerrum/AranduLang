@@ -1,5 +1,4 @@
 """Parallel map of pure Arandu functions over classified scalar values."""
-import ast
 import json
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -37,7 +36,7 @@ def apply_function(source, fn, values):
         raise ValueError('worker exige exatamente um item')
     interp = Interpreter(max_steps=10000)
     interp.functions = funcs; interp.steps = 0
-    call = ast.Call(func=ast.Name(id=fn, ctx=ast.Load()), args=[ast.Constant(value=scalar(values[0]))], keywords=[])
+    call = ('call', fn, [('literal', scalar(values[0]))])
     return scalar(interp.evaluate(call, {}, 0))
 
 

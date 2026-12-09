@@ -1,4 +1,4 @@
-# AranduLang 0.2 — Referência experimental
+# AranduLang — Referência experimental (atualizada na v0.4)
 
 ## Execução local
 
@@ -22,7 +22,7 @@ condition  = "if" expression newline { statement }
 loop       = "while" expression newline { statement } "end" newline ;
 ```
 
-Funções são declaradas no nível superior, com parâmetros únicos; return só é aceito dentro de função. Expressões usam o subconjunto de AST de Python aceito pelo interpretador: números, strings, booleanos e null, referências a variáveis, + - * / // %, comparação, and/or/not e chamadas a funções declaradas. Não é permitido executar Python arbitrário, acessar atributos, importar módulos ou chamar funções do host. Os identificadores declarados são ASCII, começam com letra e não podem ser palavras reservadas. Não há listas, mapas, acesso a arquivos ou bibliotecas nativas no modo local. O parser de expressões ainda depende de ast.parse do Python.
+Funções são declaradas no nível superior, com parâmetros únicos; return só é aceito dentro de função. Expressões usam o lexer e parser próprios desde a v0.4: números, strings entre aspas duplas com escapes JSON, booleanos e null, referências, + - * / // %, comparações, and/or/not e chamadas a funções declaradas. A AST é representada por tuplas; não usamos ast.parse do Python. Não há importações, atributos, listas ou mapas no modo local. Os identificadores declarados são ASCII, começam com letra e não podem ser palavras reservadas da AranduLang. Consulte STUDIO.md para detalhes e limitações.
 
 let cria variável; set altera variável existente. Escopo de função contém parâmetros e suas variáveis locais; não lê variáveis globais. Blocos if/while não criam um escopo novo. A condição usa valor de verdade; and/or retornam booleanos. Uma função sem return retorna null (None na representação Python). A saída usa a representação de valores do Python. Há limites de passos, profundidade de chamada, tamanho de expressão e valores. Não são garantias de sandbox para código não confiável.
 
@@ -32,4 +32,4 @@ let cria variável; set altera variável existente. Escopo de função contém p
 
 ## Próximas etapas
 
-Lexer independente, AST próprio, tipos, execução de funções puras em workers, particionamento e bibliotecas de IA.
+Tipos, unificação das gramáticas, particionamento, compilador e bibliotecas de IA.

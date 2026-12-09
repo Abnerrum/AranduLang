@@ -1,31 +1,18 @@
-"""AranduLang 0.2: block syntax and explicitly interpreted expressions."""
-import ast
-import keyword
+"""AranduLang: native syntax and explicitly interpreted expressions."""
+from arandu.syntax import expression
 import math
 import operator
 import re
 
-BIN = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod}
-CMP = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge}
-RESERVED = {'let','set','print','fn','return','end','true','false','null'}
+BIN = {'+':operator.add,'-':operator.sub,'*':operator.mul,'/':operator.truediv,'//':operator.floordiv,'%':operator.mod}
+CMP = {'==':operator.eq,'!=':operator.ne,'<':operator.lt,'<=':operator.le,'>':operator.gt,'>=':operator.ge}
+RESERVED = set('let set print fn return end true false null if else while and or not'.split())
 
 
 def name(s):
-    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', s) or keyword.iskeyword(s) or s in RESERVED:
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', s) or s in RESERVED:
         raise ValueError('identificador inválido: '+s)
     return s
-
-
-def expression(s):
-    if not s or len(s)>1000: raise ValueError('expressão vazia ou longa demais')
-    try: tree = ast.parse(s, mode='eval').body
-    except SyntaxError as e: raise ValueError('expressão inválida') from e
-    allowed = (ast.Constant, ast.Name, ast.Load, ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare, ast.Call, ast.UAdd, ast.USub, ast.Not, ast.And, ast.Or, *BIN, *CMP)
-    for n in ast.walk(tree):
-        if not isinstance(n, allowed): raise ValueError('expressão não permitida: '+type(n).__name__)
-        if isinstance(n, ast.Call) and (not isinstance(n.func, ast.Name) or n.keywords): raise ValueError('chamada inválida')
-        if isinstance(n, ast.Constant) and type(n.value) not in (int,float,str,bool,type(None)): raise ValueError('literal inválido')
-    return tree
 
 
 def parse_program(source):
@@ -88,37 +75,37 @@ class Interpreter:
     def evaluate(self,n,env,depth):
         self.tick()
         def ev(x): return self.evaluate(x,env,depth)
-        if isinstance(n,ast.Constant): return self.checked(n.value)
-        if isinstance(n,ast.Name):
-            literals={'true':True,'false':False,'null':None}
-            if n.id in literals: return literals[n.id]
-            if n.id not in env: raise ValueError('variável indefinida: '+n.id)
-            return env[n.id]
-        if isinstance(n,ast.BinOp):
-            a,b=ev(n.left),ev(n.right)
-            if isinstance(n.op,ast.Add) and type(a)==type(b)==str: return self.checked(a+b)
+        kind=n[0]
+        if kind=='literal': return self.checked(n[1])
+        if kind=='name':
+            if n[1] not in env: raise ValueError('variável indefinida: '+n[1])
+            return env[n[1]]
+        if kind=='binary':
+            op=n[1]; a=ev(n[2])
+            if op=='and': return bool(a) and bool(ev(n[3]))
+            if op=='or': return bool(a) or bool(ev(n[3]))
+            b=ev(n[3])
+            if op=='+' and type(a)==type(b)==str: return self.checked(a+b)
             if type(a) not in (int,float) or type(b) not in (int,float): raise ValueError('operação exige números')
-            return self.checked(BIN[type(n.op)](a,b))
-        if isinstance(n,ast.UnaryOp):
-            v=ev(n.operand)
-            if isinstance(n.op,ast.Not): return not v
+            return self.checked(BIN[op](a,b))
+        if kind=='unary':
+            v=ev(n[2]); op=n[1]
+            if op=='not': return not v
             if type(v) not in (int,float): raise ValueError('operação exige número')
-            return self.checked(-v if isinstance(n.op,ast.USub) else +v)
-        if isinstance(n,ast.BoolOp):
-            return all(ev(v) for v in n.values) if isinstance(n.op,ast.And) else any(ev(v) for v in n.values)
-        if isinstance(n,ast.Compare):
-            a=ev(n.left)
-            for op,b in zip(n.ops,n.comparators):
-                b=ev(b)
-                if not CMP[type(op)](a,b): return False
+            return self.checked(-v if op=='-' else +v)
+        if kind=='compare':
+            a=ev(n[1])
+            for op,expr in n[2]:
+                b=ev(expr)
+                if not CMP[op](a,b): return False
                 a=b
             return True
-        if isinstance(n,ast.Call):
+        if kind=='call':
             if depth>=32: raise RuntimeError('limite de chamadas excedido')
-            if n.func.id not in self.functions: raise ValueError('função indefinida: '+n.func.id)
-            params,body=self.functions[n.func.id]
-            if len(params)!=len(n.args): raise ValueError('quantidade de argumentos inválida')
-            local=dict(zip(params,[ev(a) for a in n.args]))
+            if n[1] not in self.functions: raise ValueError('função indefinida: '+n[1])
+            params,body=self.functions[n[1]]
+            if len(params)!=len(n[2]): raise ValueError('quantidade de argumentos inválida')
+            local=dict(zip(params,[ev(a) for a in n[2]]))
             try: self.execute(body,local,depth+1)
             except Returned as r: return r.value
             return None
