@@ -4,9 +4,39 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.2.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.3.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Novidades da versão 0.3.0 — Funções distribuídas
+
+Agora é possível executar funções da própria AranduLang em workers HTTP independentes, com o comando map.
+
+```text
+node campus local http://127.0.0.1:8761
+node cloud_demo cloud http://127.0.0.1:8762
+policy public local,cloud
+policy restricted local
+
+fn square(x)
+    return x * x
+end
+map squares = square public [1, 2, 3, 4, 5, 6]
+map private_squares = square restricted [7, 8]
+show squares
+show private_squares
+```
+
+```bash
+python -m arandu parallel-demo
+python -m unittest discover -s tests -v
+```
+
+Resultado local observado: squares = [1, 4, 9, 16, 25, 36]; private_squares = [49, 64]. Os 27 testes passaram, inclusive a recuperação após falha de um worker e o roteamento dos valores restritos somente ao nó local.
+
+![Arquitetura map 0.3](assets/architecture/07-funcoes-paralelas.svg)
+
+Veja a [documentação do processamento paralelo](docs/PARALELISMO.md). O modo map suporta funções de um parâmetro e listas de escalares JSON. A nuvem continua simulada; não há medição de aceleração nem integração de IA nesta versão.
 
 ## Novidades da versão 0.2.0
 
@@ -41,7 +71,7 @@ python -m unittest discover -s tests -v
 
 Resultado da demonstração local: AranduLang: OK, seguido de 55. Os 19 testes locais abrangem a DSL distribuída anterior e as novas estruturas da linguagem. Consulte a [gramática e referência experimental](docs/LINGUAGEM.md).
 
-O modo exec ainda é local e separado de run (DSL distribuída). Funções personalizadas ainda não são distribuídas. IA, compilador independente, máquina virtual e nuvem real permanecem planejados.
+O modo exec ainda é local e separado de run (DSL distribuída). Desde a v0.3, funções personalizadas podem ser distribuídas no modo map. IA, compilador independente, máquina virtual e nuvem real permanecem planejados.
 
 ## Arquitetura e visão tecnológica
 
@@ -158,4 +188,4 @@ Dockerfile incluído; build não validado neste ambiente. Para desenvolvimento, 
 
 ## Próximas versões
 
-Lexer independente, AST próprio, integração entre funções locais e distribuídas, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.
+Lexer independente, AST próprio, unificação das gramáticas exec/run/map, tipos, análise estática de fluxo de informação, tarefas particionadas, agendamento por recursos e custo, TLS/mTLS, implantação em máquinas distintas, observabilidade, comparação com Ray e Dask e integração com modelos de IA.

@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.request import urlopen
 from arandu.engine import Engine, compute
 from arandu.language import Interpreter
+from arandu.parallel import run_map
 
 
 def worker(host, port, zone, token):
@@ -23,12 +24,12 @@ def worker(host, port, zone, token):
                 data=json.loads(self.rfile.read(n))
                 if data['label'] not in {'public','restricted'} or (zone=='cloud' and data['label']!='public'): return self.reply(403,{'error':'policy'})
                 self.reply(200,{'result':compute(data['op'],data['data'],data['args'])})
-            except (ValueError,TypeError,KeyError,OverflowError): self.reply(400,{'error':'invalid input'})
+            except (ValueError,TypeError,KeyError,ArithmeticError,RuntimeError): self.reply(400,{'error':'invalid input'})
         def log_message(self,*args): pass
     ThreadingHTTPServer((host,port),Handler).serve_forever()
 
 
-def demo():
+def demo(parallel=False):
     token=secrets.token_urlsafe(24); env=dict(os.environ,ARANDU_TOKEN=token); processes=[]
     try:
         for port, zone in [(8761,'local'),(8762,'cloud')]:
@@ -40,7 +41,9 @@ def demo():
                     with urlopen(f'http://127.0.0.1:{port}/health',timeout=.3): break
                 except OSError: time.sleep(.1)
             else: raise RuntimeError('nó indisponível')
-        Engine(token,'audit.jsonl').run(Path(__file__).resolve().parent.parent/'examples'/'demo.aru')
+        examples = Path(__file__).resolve().parent.parent/'examples'
+        if parallel: run_map(examples/'parallel.aru', token, 'audit.jsonl')
+        else: Engine(token,'audit.jsonl').run(examples/'demo.aru')
         print('Auditoria: audit.jsonl')
     finally:
         for p in processes: p.terminate()
@@ -48,20 +51,24 @@ def demo():
 
 
 def main():
-    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.2.0')
+    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.3.0')
     sub=p.add_subparsers(dest='cmd',required=True)
     run=sub.add_parser('run'); run.add_argument('file'); run.add_argument('--audit',default='audit.jsonl')
     w=sub.add_parser('worker'); w.add_argument('--host',default='127.0.0.1'); w.add_argument('--port',type=int,required=True); w.add_argument('--zone',choices=['local','cloud'],required=True)
     local=sub.add_parser('exec', help='executa programa local'); local.add_argument('file')
-    sub.add_parser('demo'); a=p.parse_args()
+    m=sub.add_parser('map', help='executa funções em workers'); m.add_argument('file'); m.add_argument('--audit',default='audit.jsonl')
+    sub.add_parser('parallel-demo'); sub.add_parser('demo'); a=p.parse_args()
     if a.cmd=='exec':
         try: Interpreter().run(Path(a.file).read_text(encoding='utf-8'))
         except (ValueError, RuntimeError, ArithmeticError, OSError, TypeError) as e: p.exit(1, f'AranduLang: {e}\n')
         return
-    if a.cmd=='demo': return demo()
+    if a.cmd in ('demo','parallel-demo'): return demo(a.cmd=='parallel-demo')
     token=os.environ.get('ARANDU_TOKEN','')
     if len(token)<16: p.error('defina ARANDU_TOKEN com pelo menos 16 caracteres')
     if a.cmd=='worker': worker(a.host,a.port,a.zone,token)
+    elif a.cmd=='map':
+        try: run_map(a.file,token,a.audit)
+        except (ValueError,RuntimeError,OSError,ArithmeticError,TypeError) as e: p.exit(1, f'AranduLang: {e}\n')
     else: Engine(token,a.audit).run(a.file)
 
 if __name__=='__main__': main()

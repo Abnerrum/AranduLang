@@ -73,6 +73,10 @@ def parse(source):
 
 
 def compute(op, data, args):
+    if op == 'apply':
+        from arandu.parallel import apply_function
+        if len(args) != 2: raise ValueError('apply exige código e função')
+        return apply_function(args[0], args[1], data)
     if op not in OPS or len(args) != OPS[op]: raise ValueError('operação inválida')
     if not isinstance(data,list): raise ValueError('dataset deve ser uma lista JSON')
     if op == 'mean':

@@ -1,0 +1,14 @@
+# AranduLang 0.3 — funções em processos independentes
+node campus local http://127.0.0.1:8761
+node cloud_demo cloud http://127.0.0.1:8762
+policy public local,cloud
+policy restricted local
+
+fn square(x)
+    return x * x
+end
+
+map squares = square public [1, 2, 3, 4, 5, 6]
+map private_squares = square restricted [7, 8]
+show squares
+show private_squares
