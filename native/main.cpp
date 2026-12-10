@@ -124,6 +124,7 @@ public:
 #include "compiler.hpp"
 #include "ai.hpp"
 #include <filesystem>
+#include <memory>
 std::string read_limited(const std::string& path,size_t limit){
     std::ifstream file(path,std::ios::binary);if(!file)fail("arquivo indisponivel: "+path);
     std::string data(limit+1,'\0');
@@ -137,10 +138,20 @@ void execute(const j::object& program){
     if(str(program.at("format"))!="arandu-bytecode"||program.at("version").as_int64()!=1)fail("formato invalido");
     Env env;VM vm(program.at("functions").as_object());vm.frame(program.at("main").as_array(),env,0);
 }
+#include "package.hpp"
+#include "cluster.hpp"
 int main(int argc,char** argv) {
     try {
         if(argc==2 && std::string(argv[1])=="--version"){
-            std::cout<<"Arandu Native 0.9.0-dev\n";
+            std::cout<<"Arandu Native 1.0.0-rc.1\n";
+         }else if(argc>=3 && std::string(argv[1])=="pkg"){
+            arandu_pkg::command(argc,argv);
+        }else if(argc==5 && std::string(argv[1])=="serve-node"){
+            arandu_cluster::serve(argv[2],arandu_cluster::port(argv[3]),argv[4]);
+        }else if(argc>=5 && argc<=7 && std::string(argv[1])=="cluster"){
+            std::vector<std::string> nodes;
+            for(int i=3;i<argc;++i)nodes.emplace_back(argv[i]);
+            std::cout<<j::serialize(arandu_cluster::distributed_matmul(j::parse(read_limited(argv[2],262144)).as_object(),nodes))<<'\n';
         }else if(argc==2 && std::string(argv[1])=="worker"){
             // One bounded JSON request on stdin; orchestration/transport is external.
             std::string data(2000001,'\0');std::cin.read(data.data(),static_cast<std::streamsize>(data.size()));
