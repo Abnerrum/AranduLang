@@ -31,3 +31,7 @@ jobs:
       - run: python native/smoke.py /tmp/arandu-native
       - run: python -m arandu compile examples/hello.aru -o /tmp/hello.arbc
       - run: /tmp/arandu-native /tmp/hello.arbc
+      - run: sh native/compiler_smoke.sh /tmp/arandu-native
+      - run: /tmp/arandu-native run examples/hello.aru
+      - run: /tmp/arandu-native compile examples/hello.aru -o /tmp/native-hello.arbc
+      - run: python -m arandu vm /tmp/native-hello.arbc
