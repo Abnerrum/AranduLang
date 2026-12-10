@@ -4,9 +4,34 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.8.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.9.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu 0.9.0-dev — AI, HPC, Cloud Lab e manifesto de pacote
+
+O núcleo C++17 local 0.8.0 passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48549831486). A nova atualização acrescenta kernels numéricos com entradas JSON, multiplicação de matrizes com 1–4 threads, regressão linear por mínimos quadrados, estatísticas, produto escalar e ativação sigmoide de um neurônio (inferência, não treinamento de redes neurais).
+
+```bash
+g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native
+./arandu-native ai examples/math.json
+./arandu-native ai examples/regression.json
+./arandu-native worker < examples/regression.json
+./arandu-native package packages/arandu-math.json
+```
+
+O worker nativo recebe uma requisição JSON por stdin, sem transporte HTTP próprio. O comando package valida nome/versão de um manifesto local, não instala ou resolve dependências. AI é uma interface JSON/CLI, ainda não integrada às expressões .aru. A biblioteca tem limites de tamanho; não há benchmark de aceleração ou treinamento de redes.
+
+### Cloud Lab
+
+O Dockerfile.web compila o executável nativo e fornece um gateway WSGI/Gunicorn em Python, com interface responsiva e quatro exemplos predefinidos executados pelo binário C++ no servidor. Não oferece execução arbitrária remota. A hospedagem de um gateway não constitui um cluster distribuído. O servidor original e o Studio local permanecem disponíveis separadamente.
+
+```bash
+docker build -f Dockerfile.web -t arandu-cloud-lab .
+docker run --rm -p 10000:10000 arandu-cloud-lab
+```
+
+O laboratório abre em http://localhost:10000. CI inclui testes AI e gateway; a confirmação da versão 0.9.0 permanece pendente. Próximas etapas: integração de tipos vetoriais na sintaxe, treinamento, instalação segura de pacotes, transporte autenticado entre workers, cluster real, benchmarks e portabilidade.
 
 ## Arandu Native 0.8.0-dev — compilador nativo (em validação)
 
