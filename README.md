@@ -4,9 +4,25 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.5.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.7.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Versão 0.7.0-dev — compilador e máquina virtual (em validação)
+
+A linguagem possui agora um compilador experimental para bytecode de pilha, com formato JSON versionado `.arbc`, e uma VM que executa o bytecode sem analisar o código-fonte.
+
+```bash
+python -m arandu compile examples/hello.aru -o hello.arbc
+python -m arandu vm hello.arbc
+python -m unittest discover -s tests -v
+```
+
+A compilação aceita o subconjunto local (variáveis, funções, aritmética, condições, laços e comparações); os modos distribuídos continuam no runtime unificado. Não há geração de código de máquina. A VM ainda é implementada em Python, não uma sandbox de segurança. Use somente código e bytecode confiáveis. O limite de instruções da VM não equivale exatamente ao limite de passos do interpretador. A versão está em revisão na branch experimental.
+
+Oito testes adicionais cobrem equivalência com o interpretador, recursão, curto-circuito, aritmética, arquivo compilado, limites e bytecode inválido. O GitHub Actions está configurado para executar a suíte em Python 3.10 e 3.12. Resultados devem ser conferidos na aba Actions.
+
+Próximos marcos: integração do bytecode com workers, runtime nativo (Rust ou C), biblioteca de IA, autenticação entre nós e implantação distribuída real com benchmarks.
 
 ## Versão 0.5.0-dev — Runtime unificado (em validação)
 
