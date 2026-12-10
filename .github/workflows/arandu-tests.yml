@@ -19,3 +19,15 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - run: python -m arandu compile examples/hello.aru -o /tmp/hello.arbc
       - run: python -m arandu vm /tmp/hello.arbc
+  native:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y g++ libboost-json1.83-dev
+      - run: g++ -std=c++17 -O2 -Wall -Wextra -Werror native/main.cpp -o /tmp/arandu-native
+      - run: python native/smoke.py /tmp/arandu-native
+      - run: python -m arandu compile examples/hello.aru -o /tmp/hello.arbc
+      - run: /tmp/arandu-native /tmp/hello.arbc
