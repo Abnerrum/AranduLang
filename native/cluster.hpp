@@ -1,4 +1,4 @@
-// Linux/POSIX native cluster transport. Private network only: token, no TLS.
+// Linux/POSIX cluster: private TCP or mutual TLS 1.3.
 #pragma once
 #include <arpa/inet.h>
 #include <sys/socket.h>
@@ -46,6 +46,9 @@ inline std::string receive(int fd,size_t limit){
         if(out.size()>limit)fail("frame grande demais");
     }
 }
+}
+#include "tls.hpp"
+namespace arandu_cluster {
 inline std::string token(){
     auto p=std::getenv("ARANDU_CLUSTER_TOKEN");
     std::string t=p?p:"";if(t.size()<24||t.size()>256)fail("ARANDU_CLUSTER_TOKEN deve ter 24 a 256 caracteres");return t;
@@ -60,6 +63,8 @@ inline unsigned port(const std::string& s){
 }
 inline void serve(const std::string& host,unsigned p,const std::string& name){
     auto secret=token();
+    std::signal(SIGPIPE,SIG_IGN);
+    Context ctx(nullptr,SSL_CTX_free);if(tls_enabled())ctx=context(true);
     if(name.empty()||name.size()>64)fail("nome de no invalido");
     Socket listener(socket(AF_INET,SOCK_STREAM,0));int yes=1;
     if(setsockopt(listener.fd,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes))<0)fail("setsockopt falhou");
@@ -71,14 +76,17 @@ inline void serve(const std::string& host,unsigned p,const std::string& name){
         int fd=accept(listener.fd,nullptr,nullptr);if(fd<0){if(errno==EINTR)continue;fail("accept falhou");}
         Socket client(fd);
         try{
-            nonblocking(fd);auto req=j::parse(receive(fd,262144)).as_object();
+            nonblocking(fd);Channel channel(fd,ctx.get(),true);
+            try{
+            auto req=j::parse(channel.recv(262144)).as_object();
             if(!equal(str(req.at("token")),secret))fail("unauthorized");
             auto task=req.at("task").as_object();
             auto op=str(task.at("op"));
             if(op!="mean"&&op!="stats"&&op!="dot"&&op!="matmul"&&op!="linear_regression"&&op!="predict_mlp")fail("operacao remota nao permitida");
             auto output=arandu_ai::execute(task);
-            send_line(fd,j::serialize(j::object{{"ok",true},{"node",name},{"output",std::move(output)}}));
-        }catch(const std::exception&){try{send_line(fd,R"({"ok":false,"error":"request rejected"})");}catch(...){}}
+            channel.send(j::serialize(j::object{{"ok",true},{"node",name},{"output",std::move(output)}}));
+            }catch(const std::exception&){try{channel.send(R"({"ok":false,"error":"request rejected"})");}catch(...){}}
+        }catch(const std::exception&){}
     }
 }
 inline j::object request(const std::string& endpoint,const j::object& task,const std::string& secret){
@@ -93,31 +101,46 @@ inline j::object request(const std::string& endpoint,const j::object& task,const
         ready(s.fd,POLLOUT,Clock::now()+std::chrono::seconds(5));int err=0;socklen_t len=sizeof(err);
         if(getsockopt(s.fd,SOL_SOCKET,SO_ERROR,&err,&len)<0||err)fail("conexao falhou");
     }
+    Context ctx(nullptr,SSL_CTX_free);if(tls_enabled())ctx=context(false);
+    Channel channel(s.fd,ctx.get(),false,host);
     auto payload=j::serialize(j::object{{"token",secret},{"task",task}});
     if(payload.size()>262144)fail("requisicao grande demais");
-    send_line(s.fd,payload);auto reply=j::parse(receive(s.fd,2000000)).as_object();
+    channel.send(payload);auto reply=j::parse(channel.recv(2000000)).as_object();
     if(!reply.at("ok").as_bool())fail("worker rejeitou tarefa");
     return reply;
 }
-inline j::object distributed_matmul(const j::object& task,const std::vector<std::string>& endpoints){
+inline j::object distributed_matmul(const j::object& task,const std::vector<std::string>& endpoints,bool retry=false){
     if(str(task.at("op"))!="matmul")fail("cluster aceita matmul");
     auto a=arandu_ai::matrix(task.at("a")),b=arandu_ai::matrix(task.at("b"));
     if(a[0].size()!=b.size()||endpoints.size()<2||endpoints.size()>4||a.size()<endpoints.size())fail("dimensoes/nos invalidos");
     if(std::set<std::string>(endpoints.begin(),endpoints.end()).size()!=endpoints.size())fail("endpoints repetidos");
+    std::signal(SIGPIPE,SIG_IGN);
     auto secret=token();std::vector<std::future<j::object>> jobs;
     std::vector<size_t> counts;
     for(size_t i=0;i<endpoints.size();++i){
         size_t start=i*a.size()/endpoints.size(),end=(i+1)*a.size()/endpoints.size();counts.push_back(end-start);
         j::array rows;for(size_t r=start;r<end;++r)rows.emplace_back(arandu_ai::json_vec(a[r]));
         j::object part{{"op","matmul"},{"a",std::move(rows)},{"b",task.at("b")},{"workers",1}};
-        jobs.push_back(std::async(std::launch::async,[endpoint=endpoints[i],part,secret]{return request(endpoint,part,secret);}));
+        jobs.push_back(std::async(std::launch::async,[endpoints,i,part,secret,retry]{
+            for(size_t n=0;n<(retry?endpoints.size():1);++n){
+                try{
+                    auto endpoint=endpoints[(i+n)%endpoints.size()];
+                    auto reply=request(endpoint,part,secret);
+                    if(retry){reply["endpoint"]=endpoint;reply["attempts"]=static_cast<I>(n+1);}
+                    return reply;
+                }catch(const std::exception&){if(!retry||n+1==endpoints.size())throw;}
+            }
+            fail("todos os workers falharam");
+        }));
     }
     j::array output,nodes;std::set<std::string> seen;
     for(size_t i=0;i<jobs.size();++i){
-        auto result=jobs[i].get();auto name=str(result.at("node"));if(!seen.insert(name).second)fail("identidade de no repetida");
+        auto result=jobs[i].get();auto name=str(result.at("node"));if(!seen.insert(name).second&&!retry)fail("identidade de no repetida");
         auto rows=arandu_ai::matrix(result.at("output"));if(rows.size()!=counts[i]||rows[0].size()!=b[0].size())fail("resposta de worker invalida");
         for(const auto& row:rows)output.emplace_back(arandu_ai::json_vec(row));
-        nodes.emplace_back(j::object{{"node",name},{"rows",static_cast<I>(counts[i])}});
+        j::object info{{"node",name},{"rows",static_cast<I>(counts[i])}};
+        if(retry){info["endpoint"]=result.at("endpoint");info["attempts"]=result.at("attempts");}
+        nodes.emplace_back(std::move(info));
     }
     return {{"output",std::move(output)},{"nodes",std::move(nodes)}};
 }
