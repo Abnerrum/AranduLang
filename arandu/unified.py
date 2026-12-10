@@ -13,12 +13,15 @@ def units(source):
     """Split only at top-level boundaries; retain nested local blocks."""
     if len(source) > 100_000:
         raise ValueError('programa grande demais')
-    block, depth = [], 0
+    block, depth, distributed_block = [], 0, False
     for lineno, line in enumerate(source.splitlines(), 1):
         s = line.strip()
         if not s or s.startswith('#'):
             continue
         if depth:
+            if distributed_block:
+                words = shlex.split(s, comments=True)
+                s = ' '.join(words) if words == ['end'] else s
             block.append(line)
             if s.startswith(('if ', 'while ', 'fn ')) or s == 'parallel':
                 depth += 1
@@ -28,8 +31,9 @@ def units(source):
                 yield '\n'.join(block)
                 block = []
             continue
-        if s.startswith(('fn ', 'if ', 'while ')) or s == 'parallel':
-            block, depth = [line], 1
+        is_parallel = s.split(None, 1)[0] == 'parallel' and shlex.split(s, comments=True) == ['parallel']
+        if s.startswith(('fn ', 'if ', 'while ')) or is_parallel:
+            block, depth, distributed_block = [line], 1, is_parallel
         else:
             yield line
     if depth:
