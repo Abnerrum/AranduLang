@@ -23,7 +23,7 @@ inline std::vector<Key> dependencies(const j::object& m){
     std::vector<Key> out;
     if(auto p=m.if_contains("dependencies")){
         const auto& a=p->as_object();if(a.size()>32)fail("dependencias demais");
-        for(const auto& item:a)out.push_back(key(std::string(item.key()),str(item.value())));
+        for(const auto& item:a)out.push_back(key(std::string(item.key().data(),item.key().size()),str(item.value())));
     }return out;
 }
 struct Artifact{Key k;j::object metadata;std::string bytecode;};
