@@ -4,9 +4,24 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.7.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.7.1-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu Native — 0.7.1-dev
+
+Runtime C++17 para executar o bytecode v1 sem Python instalado. Escolhemos C++ em vez de Rust nesta etapa para permitir compilação e testes locais com GCC e Boost.JSON. No Ubuntu 24.04:
+
+```bash
+sudo apt install g++ libboost-json1.83-dev
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+python -m arandu compile examples/hello.aru -o hello.arbc
+./arandu-native hello.arbc
+```
+
+O terceiro comando usa Python apenas para gerar o bytecode. O executável nativo roda o arquivo compilado independentemente do Python. Em Linux x86-64, GCC compilou sem avisos e oito casos de bytecode passaram localmente; a integração com o compilador existente ainda deve passar pelo CI. Os testes de fumaça usam Python como gerador de fixtures, não como runtime.
+
+Limitações: inteiros de 64 bits (não os inteiros arbitrários da VM Python), possíveis diferenças de arredondamento e formatação de ponto flutuante, strings limitadas por bytes, apenas bytecode local; sem workers nativos, compilador nativo, IA ou nuvem real. Não execute código não confiável: os limites não constituem uma sandbox auditada. Windows/macOS ainda não validados.
 
 ## Versão 0.7.0-dev — compilador e máquina virtual (em validação)
 
