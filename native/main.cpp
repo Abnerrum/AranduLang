@@ -122,6 +122,7 @@ public:
     }
 };
 #include "compiler.hpp"
+#include "ai.hpp"
 #include <filesystem>
 std::string read_limited(const std::string& path,size_t limit){
     std::ifstream file(path,std::ios::binary);if(!file)fail("arquivo indisponivel: "+path);
@@ -139,7 +140,9 @@ void execute(const j::object& program){
 int main(int argc,char** argv) {
     try {
         if(argc==2 && std::string(argv[1])=="--version"){
-            std::cout<<"Arandu Native 0.8.0-dev\n";
+            std::cout<<"Arandu Native 0.9.0-dev\n";
+        }else if(argc==3 && std::string(argv[1])=="ai"){
+            std::cout<<j::serialize(arandu_ai::execute(j::parse(read_limited(argv[2],2000000)).as_object()))<<'\n';
         }else if(argc==3 && std::string(argv[1])=="run"){
             execute(arandu_compiler::compile_source(read_limited(argv[2],100000)));
         }else if(argc==5 && std::string(argv[1])=="compile" && std::string(argv[3])=="-o"){
