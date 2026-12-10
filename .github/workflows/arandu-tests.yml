@@ -38,6 +38,7 @@ jobs:
       - run: python native/ai_smoke.py /tmp/arandu-native
       - run: ARANDU_NATIVE=/tmp/arandu-native python -m unittest discover -s web -p 'test_*.py' -v
       - run: python native/release_smoke.py /tmp/arandu-native
+      - run: python native/tls_smoke.py /tmp/arandu-native
   cluster-containers:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
