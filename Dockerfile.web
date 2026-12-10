@@ -1,0 +1,17 @@
+FROM ubuntu:24.04 AS build
+RUN apt-get update && apt-get install -y --no-install-recommends g++ libboost-json1.83-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+COPY native/ ./native/
+RUN g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror native/main.cpp -o /arandu-native
+
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends python3 gunicorn libstdc++6 && rm -rf /var/lib/apt/lists/* && useradd --system --uid 10001 arandu
+WORKDIR /app
+COPY --from=build /arandu-native /usr/local/bin/arandu-native
+COPY web/ ./web/
+COPY examples/ ./examples/
+COPY packages/ ./packages/
+USER arandu
+ENV PYTHONDONTWRITEBYTECODE=1
+EXPOSE 10000
+CMD ["sh","-c","exec gunicorn --bind 0.0.0.0:${PORT:-10000} --workers 2 --timeout 15 --limit-request-line 2048 --access-logfile - web.app:application"]
