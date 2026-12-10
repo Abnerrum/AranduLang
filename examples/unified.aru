@@ -1,0 +1,18 @@
+# AranduLang 0.5 experimental: local + tarefas + map.
+# Inicie os workers conforme README e defina ARANDU_TOKEN.
+node campus local http://127.0.0.1:8761
+node cloud_demo cloud http://127.0.0.1:8762
+policy public local,cloud
+policy restricted local
+
+fn square(x)
+    return x * x
+end
+
+let base = 5
+print square(base)
+map squares = square public [1, 2, 3, 4]
+show squares
+map private_squares = square restricted [7, 8]
+show private_squares
+print "Processamento concluído"

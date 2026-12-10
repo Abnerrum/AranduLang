@@ -1,0 +1,35 @@
+services:
+  node-a:
+    build:
+      context: .
+      dockerfile: Dockerfile.cluster
+    image: arandu-cluster:rc1
+    command: ["serve-node", "0.0.0.0", "8761", "node-a"]
+    environment:
+      ARANDU_CLUSTER_TOKEN: ${ARANDU_CLUSTER_TOKEN:?set a strong random token}
+    networks: [private]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  node-b:
+    image: arandu-cluster:rc1
+    command: ["serve-node", "0.0.0.0", "8761", "node-b"]
+    environment:
+      ARANDU_CLUSTER_TOKEN: ${ARANDU_CLUSTER_TOKEN:?set a strong random token}
+    networks: [private]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  coordinator:
+    image: arandu-cluster:rc1
+    command: ["cluster", "/examples/cluster.json", "node-a:8761", "node-b:8761"]
+    environment:
+      ARANDU_CLUSTER_TOKEN: ${ARANDU_CLUSTER_TOKEN:?set a strong random token}
+    networks: [private]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    profiles: [tools]
+networks:
+  private:
+    internal: true

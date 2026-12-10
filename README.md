@@ -4,9 +4,141 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.4.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 1.0.0-rc.1 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu 1.0.0-rc.1 — candidato experimental a lançamento
+
+A versão 0.9.0-dev passou no [CI](https://github.com/Abnerrum/AranduLang/actions/runs/48551585706) e permanece no [Cloud Lab público](https://arandulang.onrender.com). A RC é mantida em uma branch separada para não interromper a hospedagem. Não é uma versão estável.
+
+### Treinamento neural nativo
+
+```bash
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native
+./arandu-native ai examples/xor.json
+```
+
+MLP binária de uma camada oculta, sigmoide e backpropagation em lote, com entropia cruzada, inicialização determinística e limites de custo. A saída contém pesos, biases, perda inicial/final, acurácia de treinamento e previsões. A operação predict_mlp recebe o objeto model e uma matriz x. XOR é uma demonstração de aprendizado no conjunto de treinamento, não uma avaliação de generalização.
+
+### Pacotes offline
+
+```bash
+./arandu-native pkg install registry ./installed hello 1.0.0
+./arandu-native pkg list ./installed
+./arandu-native pkg run ./installed hello 1.0.0
+./arandu-native pkg remove ./installed hello 1.0.0
+```
+
+Registry local confiável: NAME/VERSION/manifest.json e main.aru. O campo dependencies é um objeto de nomes para versões exatas. O instalador resolve dependências e rejeita ciclos antes de gravar, compila os entrypoints e bloqueia remoção de dependências em uso. Não oferece importação de módulos, registry remoto, assinatura de artefatos, faixas SemVer ou concorrência/crash-recovery de instalação. Use diretórios privados sob controle do operador; não instale ou execute pacotes desconhecidos.
+
+### Servidor e cluster nativos
+
+Em Linux/POSIX, o binário fornece um servidor TCP com JSON delimitado por newline, autenticação por token de ambiente, limites de mensagens e prazos de leitura/escrita. O coordenador particiona as linhas de uma matriz entre 2–4 endpoints, solicita resultados em paralelo e recompõe a saída em ordem. A resposta inclui a identificação declarada e a quantidade de linhas de cada nó. A falha de um nó encerra a tarefa, sem fingir um resultado local.
+
+```bash
+export ARANDU_CLUSTER_TOKEN="$(openssl rand -hex 32)"
+docker compose -f compose.cluster.yml build node-a
+docker compose -f compose.cluster.yml up -d --no-build node-a node-b
+docker compose -f compose.cluster.yml run --rm coordinator
+docker compose -f compose.cluster.yml down
+```
+
+A rede Docker é interna e não publica portas. Este protocolo NÃO usa TLS nem identidade criptográfica individual dos nós. Não exponha os workers à internet, use somente dados sintéticos e rede privada confiável; para máquinas distintas, é necessária rede privada autenticada (por exemplo VPN) e configuração por operador. O Compose configura dois nós em containers em um host; não comprova implantação multi-host em nuvem. O serviço público continua limitado às demonstrações fixas. Não há recuperação distribuída, agendamento dinâmico, tolerância a falhas, benchmark ou integração dos novos tipos à sintaxe .aru.
+
+### Critérios para 1.0 estável
+
+CI completo verde, teste de implantação multi-host com transporte autenticado e criptografado, validação Windows/macOS ou delimitação formal de plataformas, documentação de compatibilidade, segurança e benchmarks reprodutíveis. Esta RC não satisfaz todos os critérios; a versão estável ainda não foi lançada.
+
+## Arandu 0.9.0-dev — AI, HPC, Cloud Lab e manifesto de pacote
+
+O núcleo C++17 local 0.8.0 passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48549831486). A nova atualização acrescenta kernels numéricos com entradas JSON, multiplicação de matrizes com 1–4 threads, regressão linear por mínimos quadrados, estatísticas, produto escalar e ativação sigmoide de um neurônio (inferência, não treinamento de redes neurais).
+
+```bash
+g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native
+./arandu-native ai examples/math.json
+./arandu-native ai examples/regression.json
+./arandu-native worker < examples/regression.json
+./arandu-native package packages/arandu-math.json
+```
+
+O worker nativo recebe uma requisição JSON por stdin, sem transporte HTTP próprio. O comando package valida nome/versão de um manifesto local, não instala ou resolve dependências. AI é uma interface JSON/CLI, ainda não integrada às expressões .aru. A biblioteca tem limites de tamanho; não há benchmark de aceleração ou treinamento de redes.
+
+### Cloud Lab
+
+O Dockerfile.web compila o executável nativo e fornece um gateway WSGI/Gunicorn em Python, com interface responsiva e quatro exemplos predefinidos executados pelo binário C++ no servidor. Não oferece execução arbitrária remota. A hospedagem de um gateway não constitui um cluster distribuído. O servidor original e o Studio local permanecem disponíveis separadamente.
+
+```bash
+docker build -f Dockerfile.web -t arandu-cloud-lab .
+docker run --rm -p 10000:10000 arandu-cloud-lab
+```
+
+O laboratório abre em http://localhost:10000. CI inclui testes AI e gateway; a confirmação da versão 0.9.0 permanece pendente. Próximas etapas: integração de tipos vetoriais na sintaxe, treinamento, instalação segura de pacotes, transporte autenticado entre workers, cluster real, benchmarks e portabilidade.
+
+## Arandu Native 0.8.0-dev — compilador nativo (em validação)
+
+O executável C++17 passa a incluir lexer, parser de expressões e blocos, emissor de bytecode e VM. O fluxo local não necessita de Python instalado. No Ubuntu 24.04, instale GCC e Boost.JSON conforme a seção anterior:
+
+```bash
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+./arandu-native --version
+./arandu-native run examples/hello.aru
+./arandu-native compile examples/hello.aru -o hello.arbc
+./arandu-native vm hello.arbc
+sh native/compiler_smoke.sh ./arandu-native
+```
+
+O compilador gera o mesmo formato de bytecode v1 da implementação Python. A cobertura é o subconjunto local: variáveis, funções, recursão, condições, laços, operadores aritméticos, booleanos e comparações. Não há compilação de task/map/node/data, IA, servidor ou Studio nativos. Inteiros limitados a 64 bits, limites de tamanho em bytes e diferenças numéricas/formatação permanecem. O código-fonte não pode ser sobrescrito pelo comando compile. O runtime não constitui uma sandbox auditada.
+
+A versão 0.7.1-dev passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48547427528). A nova versão inclui sete verificações adicionais em shell (sem Python) e testes de interoperabilidade entre compilador C++ e VM Python. A execução desses novos testes deve ser confirmada antes da integração à main.
+
+## Arandu Native — 0.7.1-dev
+
+Runtime C++17 para executar o bytecode v1 sem Python instalado. Escolhemos C++ em vez de Rust nesta etapa para permitir compilação e testes locais com GCC e Boost.JSON. No Ubuntu 24.04:
+
+```bash
+sudo apt install g++ libboost-json1.83-dev
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+python -m arandu compile examples/hello.aru -o hello.arbc
+./arandu-native hello.arbc
+```
+
+O terceiro comando usa Python apenas para gerar o bytecode. O executável nativo roda o arquivo compilado independentemente do Python. Em Linux x86-64, GCC compilou sem avisos e oito casos de bytecode passaram localmente; a integração com o compilador existente ainda deve passar pelo CI. Os testes de fumaça usam Python como gerador de fixtures, não como runtime.
+
+Limitações: inteiros de 64 bits (não os inteiros arbitrários da VM Python), possíveis diferenças de arredondamento e formatação de ponto flutuante, strings limitadas por bytes, apenas bytecode local; sem workers nativos, compilador nativo, IA ou nuvem real. Não execute código não confiável: os limites não constituem uma sandbox auditada. Windows/macOS ainda não validados.
+
+## Versão 0.7.0-dev — compilador e máquina virtual (em validação)
+
+A linguagem possui agora um compilador experimental para bytecode de pilha, com formato JSON versionado `.arbc`, e uma VM que executa o bytecode sem analisar o código-fonte.
+
+```bash
+python -m arandu compile examples/hello.aru -o hello.arbc
+python -m arandu vm hello.arbc
+python -m unittest discover -s tests -v
+```
+
+A compilação aceita o subconjunto local (variáveis, funções, aritmética, condições, laços e comparações); os modos distribuídos continuam no runtime unificado. Não há geração de código de máquina. A VM ainda é implementada em Python, não uma sandbox de segurança. Use somente código e bytecode confiáveis. O limite de instruções da VM não equivale exatamente ao limite de passos do interpretador. A versão está em revisão na branch experimental.
+
+Oito testes adicionais cobrem equivalência com o interpretador, recursão, curto-circuito, aritmética, arquivo compilado, limites e bytecode inválido. O GitHub Actions está configurado para executar a suíte em Python 3.10 e 3.12. Resultados devem ser conferidos na aba Actions.
+
+Próximos marcos: integração do bytecode com workers, runtime nativo (Rust ou C), biblioteca de IA, autenticação entre nós e implantação distribuída real com benchmarks.
+
+## Versão 0.5.0-dev — Runtime unificado (em validação)
+
+O comando `python -m arandu run arquivo.aru` aceita código local, tarefas distribuídas e funções map no mesmo programa. Os comandos legados exec e map continuam disponíveis. O exemplo [unified.aru](examples/unified.aru) usa funções e variáveis locais, executa mapas com políticas public/restricted e imprime resultados na ordem do programa.
+
+```bash
+python -m arandu run examples/hello.aru
+python -m unittest discover -s tests -v
+```
+
+Para o exemplo misto, inicie os dois workers e defina ARANDU_TOKEN conforme a seção Execução manual. Então execute:
+
+```bash
+python -m arandu run examples/unified.aru
+```
+
+Declarações node/policy/data e fn são coletadas antes da execução. Tarefas, blocos parallel, map, show e instruções locais de nível superior executam na ordem escrita. Resultados distribuídos são exibidos por show, mas não podem ser utilizados diretamente em expressões locais ou reenviados via map; listas map continuam sendo literais JSON. Se houver map, todas as funções declaradas devem ser compatíveis com as regras de funções distribuídas (sem print). O Studio permanece local. Não há isolamento auditado nem nuvem real. Seis novos testes foram adicionados, ainda sem confirmação de execução nesta branch. A implementação continua em Python.
 
 ## Novidades da versão 0.4.0 — Núcleo próprio e Arandu Studio
 

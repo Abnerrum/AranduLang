@@ -2,6 +2,7 @@ import argparse, hmac, json, os, secrets, subprocess, sys, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.request import urlopen
+from arandu import __version__
 from arandu.engine import Engine, compute
 from arandu.language import Interpreter
 from arandu.parallel import run_map
@@ -51,14 +52,27 @@ def demo(parallel=False):
 
 
 def main():
-    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang 0.4.0')
+    p=argparse.ArgumentParser(prog='arandu'); p.add_argument('--version',action='version',version='AranduLang '+__version__)
     sub=p.add_subparsers(dest='cmd',required=True)
-    run=sub.add_parser('run'); run.add_argument('file'); run.add_argument('--audit',default='audit.jsonl')
+    run=sub.add_parser('run', help='executa programas locais, distribuídos ou mistos'); run.add_argument('file'); run.add_argument('--audit',default='audit.jsonl')
     w=sub.add_parser('worker'); w.add_argument('--host',default='127.0.0.1'); w.add_argument('--port',type=int,required=True); w.add_argument('--zone',choices=['local','cloud'],required=True)
     local=sub.add_parser('exec', help='executa programa local'); local.add_argument('file')
     m=sub.add_parser('map', help='executa funções em workers'); m.add_argument('file'); m.add_argument('--audit',default='audit.jsonl')
     studio=sub.add_parser('serve'); studio.add_argument('--port',type=int,default=8080)
+    compiler=sub.add_parser('compile', help='compila código local para bytecode'); compiler.add_argument('file'); compiler.add_argument('-o','--output')
+    vm=sub.add_parser('vm', help='executa bytecode Arandu'); vm.add_argument('file')
     sub.add_parser('parallel-demo'); sub.add_parser('demo'); a=p.parse_args()
+    if a.cmd in ('compile','vm'):
+        try:
+            if a.cmd=='compile':
+                from arandu.compiler import compile_file
+                print(compile_file(a.file,a.output))
+            else:
+                from arandu.vm import run_file
+                run_file(a.file)
+        except (ValueError,RuntimeError,ArithmeticError,OSError,TypeError,KeyError,RecursionError) as e:
+            p.exit(1, f'AranduLang: {e}\n')
+        return
     if a.cmd=='serve':
         from arandu.server import serve
         return serve(a.port)
@@ -68,11 +82,15 @@ def main():
         return
     if a.cmd in ('demo','parallel-demo'): return demo(a.cmd=='parallel-demo')
     token=os.environ.get('ARANDU_TOKEN','')
+    if a.cmd=='run':
+        from arandu.unified import run
+        try: run(a.file, token, a.audit)
+        except (ValueError,RuntimeError,OSError,ArithmeticError,TypeError,KeyError) as e: p.exit(1, f'AranduLang: {e}\n')
+        return
     if len(token)<16: p.error('defina ARANDU_TOKEN com pelo menos 16 caracteres')
     if a.cmd=='worker': worker(a.host,a.port,a.zone,token)
     elif a.cmd=='map':
         try: run_map(a.file,token,a.audit)
         except (ValueError,RuntimeError,OSError,ArithmeticError,TypeError) as e: p.exit(1, f'AranduLang: {e}\n')
-    else: Engine(token,a.audit).run(a.file)
 
 if __name__=='__main__': main()
