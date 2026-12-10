@@ -4,9 +4,52 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 1.0.0-rc.1 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 1.0.0-rc.2 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu 1.0.0-rc.2 — transporte seguro, retry e benchmark
+
+A RC1 passou no [CI completo](https://github.com/Abnerrum/AranduLang/actions/runs/48554255844), incluindo dois containers Docker em rede privada. A RC2 adiciona TLS 1.3 mútuo (OpenSSL), com validação de CA, certificado de cliente e identidade DNS/IP do servidor. O token de aplicação continua obrigatório. TCP sem TLS permanece disponível apenas para compatibilidade em laboratório isolado.
+
+### Build nativo Linux
+
+```bash
+sudo apt-get install g++ libboost-json1.83-dev libssl-dev
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
+./arandu-native --version
+```
+
+### Comunicação criptografada
+
+Provisionar uma CA privada e certificados individuais de servidor/cliente, com SAN correspondente ao endpoint e EKU correto (serverAuth ou clientAuth). Não compartilhar chaves privadas nem incluir certificados de produção no Git. Em cada máquina, configurar as variáveis:
+
+```bash
+export ARANDU_CLUSTER_TLS=1
+export ARANDU_TLS_CA=/path/to/ca.pem
+export ARANDU_TLS_CERT=/path/to/own-cert.pem
+export ARANDU_TLS_KEY=/path/to/own-key.pem
+```
+
+Configurar também ARANDU_CLUSTER_TOKEN com o mesmo segredo forte no coordenador e nos workers, por mecanismo seguro. Executar serve-node no endereço privado de cada worker; no coordenador, executar cluster com os endpoints DNS/IP e portas correspondentes. Não exponha workers na internet. A autorização ainda é baseada na confiança da CA e no token compartilhado, sem ACL individual ou revogação automatizada. Os testes geram uma CA temporária, não credenciais de produção.
+
+### Recuperação de partições
+
+```bash
+./arandu-native cluster-retry examples/cluster.json node-a:8761 node-b:8761
+```
+
+O coordenador tenta outro endpoint quando uma partição falha. A resposta inclui endpoint e número de tentativas de cada partição. Nenhum resultado local é fabricado; se todos os nós falham, a tarefa falha. O comando cluster convencional continua estrito. O retry destina-se às operações puras de matrizes; não é garantia de execução exatamente uma vez nem tolerância a falha do coordenador.
+
+### Benchmark
+
+```bash
+python native/benchmark.py ./arandu-native --size 128 --repeats 7
+```
+
+Compara 1, 2 e 4 threads, em ordem alternada determinística, e confere os resultados com uma multiplicação de referência. Mede tempo total de processo, incluindo leitura/JSON; a saída JSON registra plataforma, medianas, extremos e speedup observado. O CI disponibiliza o relatório como artefato, sem prometer aceleração.
+
+A RC2 ainda requer CI completo e validação multi-host com certificados reais. A hospedagem pública segue na versão 0.9.0 validada. A versão 1.0 estável continua pendente.
 
 ## Arandu 1.0.0-rc.1 — candidato experimental a lançamento
 
@@ -15,7 +58,7 @@ A versão 0.9.0-dev passou no [CI](https://github.com/Abnerrum/AranduLang/action
 ### Treinamento neural nativo
 
 ```bash
-g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
 ./arandu-native ai examples/xor.json
 ```
 
@@ -55,7 +98,7 @@ CI completo verde, teste de implantação multi-host com transporte autenticado 
 O núcleo C++17 local 0.8.0 passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48549831486). A nova atualização acrescenta kernels numéricos com entradas JSON, multiplicação de matrizes com 1–4 threads, regressão linear por mínimos quadrados, estatísticas, produto escalar e ativação sigmoide de um neurônio (inferência, não treinamento de redes neurais).
 
 ```bash
-g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native -lssl -lcrypto
 ./arandu-native ai examples/math.json
 ./arandu-native ai examples/regression.json
 ./arandu-native worker < examples/regression.json
@@ -80,7 +123,7 @@ O laboratório abre em http://localhost:10000. CI inclui testes AI e gateway; a 
 O executável C++17 passa a incluir lexer, parser de expressões e blocos, emissor de bytecode e VM. O fluxo local não necessita de Python instalado. No Ubuntu 24.04, instale GCC e Boost.JSON conforme a seção anterior:
 
 ```bash
-g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
 ./arandu-native --version
 ./arandu-native run examples/hello.aru
 ./arandu-native compile examples/hello.aru -o hello.arbc
@@ -98,7 +141,7 @@ Runtime C++17 para executar o bytecode v1 sem Python instalado. Escolhemos C++ e
 
 ```bash
 sudo apt install g++ libboost-json1.83-dev
-g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
 python -m arandu compile examples/hello.aru -o hello.arbc
 ./arandu-native hello.arbc
 ```
