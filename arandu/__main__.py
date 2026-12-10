@@ -59,7 +59,20 @@ def main():
     local=sub.add_parser('exec', help='executa programa local'); local.add_argument('file')
     m=sub.add_parser('map', help='executa funções em workers'); m.add_argument('file'); m.add_argument('--audit',default='audit.jsonl')
     studio=sub.add_parser('serve'); studio.add_argument('--port',type=int,default=8080)
+    compiler=sub.add_parser('compile', help='compila código local para bytecode'); compiler.add_argument('file'); compiler.add_argument('-o','--output')
+    vm=sub.add_parser('vm', help='executa bytecode Arandu'); vm.add_argument('file')
     sub.add_parser('parallel-demo'); sub.add_parser('demo'); a=p.parse_args()
+    if a.cmd in ('compile','vm'):
+        try:
+            if a.cmd=='compile':
+                from arandu.compiler import compile_file
+                print(compile_file(a.file,a.output))
+            else:
+                from arandu.vm import run_file
+                run_file(a.file)
+        except (ValueError,RuntimeError,ArithmeticError,OSError,TypeError,KeyError,RecursionError) as e:
+            p.exit(1, f'AranduLang: {e}\n')
+        return
     if a.cmd=='serve':
         from arandu.server import serve
         return serve(a.port)
