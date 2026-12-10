@@ -26,8 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y g++ libboost-json1.83-dev
-      - run: g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror native/main.cpp -o /tmp/arandu-native
+      - run: sudo apt-get update && sudo apt-get install -y g++ libboost-json1.83-dev libssl-dev
+      - run: g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror native/main.cpp -o /tmp/arandu-native -lssl -lcrypto
       - run: python native/smoke.py /tmp/arandu-native
       - run: python -m arandu compile examples/hello.aru -o /tmp/hello.arbc
       - run: /tmp/arandu-native /tmp/hello.arbc
