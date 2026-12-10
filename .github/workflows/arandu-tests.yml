@@ -38,3 +38,19 @@ jobs:
       - run: python native/ai_smoke.py /tmp/arandu-native
       - run: ARANDU_NATIVE=/tmp/arandu-native python -m unittest discover -s web -p 'test_*.py' -v
       - run: python native/release_smoke.py /tmp/arandu-native
+  cluster-containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate two private Docker nodes
+        run: |
+          export ARANDU_CLUSTER_TOKEN="$(openssl rand -hex 32)"
+          trap 'docker compose -f compose.cluster.yml down --remove-orphans' EXIT
+          docker compose -f compose.cluster.yml build node-a
+          docker compose -f compose.cluster.yml up -d --no-build node-a node-b
+          for attempt in 1 2 3 4 5; do
+            if docker compose -f compose.cluster.yml run --rm --no-deps coordinator > /tmp/cluster.json; then break; fi
+            sleep 2
+          done
+          python3 -c 'import json; r=json.load(open("/tmp/cluster.json")); assert r["output"]==[[19,22],[43,50],[67,78],[91,106]]; assert r["nodes"]==[{"node":"node-a","rows":2},{"node":"node-b","rows":2}]; print(r)'
