@@ -4,16 +4,101 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.9.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 1.0.0-rc.2 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu 1.0.0-rc.2 — transporte seguro, retry e benchmark
+
+A RC1 passou no [CI completo](https://github.com/Abnerrum/AranduLang/actions/runs/48554255844), incluindo dois containers Docker em rede privada. A RC2 adiciona TLS 1.3 mútuo (OpenSSL), com validação de CA, certificado de cliente e identidade DNS/IP do servidor. O token de aplicação continua obrigatório. TCP sem TLS permanece disponível apenas para compatibilidade em laboratório isolado.
+
+### Build nativo Linux
+
+```bash
+sudo apt-get install g++ libboost-json1.83-dev libssl-dev
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
+./arandu-native --version
+```
+
+### Comunicação criptografada
+
+Provisionar uma CA privada e certificados individuais de servidor/cliente, com SAN correspondente ao endpoint e EKU correto (serverAuth ou clientAuth). Não compartilhar chaves privadas nem incluir certificados de produção no Git. Em cada máquina, configurar as variáveis:
+
+```bash
+export ARANDU_CLUSTER_TLS=1
+export ARANDU_TLS_CA=/path/to/ca.pem
+export ARANDU_TLS_CERT=/path/to/own-cert.pem
+export ARANDU_TLS_KEY=/path/to/own-key.pem
+```
+
+Configurar também ARANDU_CLUSTER_TOKEN com o mesmo segredo forte no coordenador e nos workers, por mecanismo seguro. Executar serve-node no endereço privado de cada worker; no coordenador, executar cluster com os endpoints DNS/IP e portas correspondentes. Não exponha workers na internet. A autorização ainda é baseada na confiança da CA e no token compartilhado, sem ACL individual ou revogação automatizada. Os testes geram uma CA temporária, não credenciais de produção.
+
+### Recuperação de partições
+
+```bash
+./arandu-native cluster-retry examples/cluster.json node-a:8761 node-b:8761
+```
+
+O coordenador tenta outro endpoint quando uma partição falha. A resposta inclui endpoint e número de tentativas de cada partição. Nenhum resultado local é fabricado; se todos os nós falham, a tarefa falha. O comando cluster convencional continua estrito. O retry destina-se às operações puras de matrizes; não é garantia de execução exatamente uma vez nem tolerância a falha do coordenador.
+
+### Benchmark
+
+```bash
+python native/benchmark.py ./arandu-native --size 128 --repeats 7
+```
+
+Compara 1, 2 e 4 threads, em ordem alternada determinística, e confere os resultados com uma multiplicação de referência. Mede tempo total de processo, incluindo leitura/JSON; a saída JSON registra plataforma, medianas, extremos e speedup observado. O CI disponibiliza o relatório como artefato, sem prometer aceleração.
+
+A RC2 ainda requer CI completo e validação multi-host com certificados reais. A hospedagem pública segue na versão 0.9.0 validada. A versão 1.0 estável continua pendente.
+
+## Arandu 1.0.0-rc.1 — candidato experimental a lançamento
+
+A versão 0.9.0-dev passou no [CI](https://github.com/Abnerrum/AranduLang/actions/runs/48551585706) e permanece no [Cloud Lab público](https://arandulang.onrender.com). A RC é mantida em uma branch separada para não interromper a hospedagem. Não é uma versão estável.
+
+### Treinamento neural nativo
+
+```bash
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
+./arandu-native ai examples/xor.json
+```
+
+MLP binária de uma camada oculta, sigmoide e backpropagation em lote, com entropia cruzada, inicialização determinística e limites de custo. A saída contém pesos, biases, perda inicial/final, acurácia de treinamento e previsões. A operação predict_mlp recebe o objeto model e uma matriz x. XOR é uma demonstração de aprendizado no conjunto de treinamento, não uma avaliação de generalização.
+
+### Pacotes offline
+
+```bash
+./arandu-native pkg install registry ./installed hello 1.0.0
+./arandu-native pkg list ./installed
+./arandu-native pkg run ./installed hello 1.0.0
+./arandu-native pkg remove ./installed hello 1.0.0
+```
+
+Registry local confiável: NAME/VERSION/manifest.json e main.aru. O campo dependencies é um objeto de nomes para versões exatas. O instalador resolve dependências e rejeita ciclos antes de gravar, compila os entrypoints e bloqueia remoção de dependências em uso. Não oferece importação de módulos, registry remoto, assinatura de artefatos, faixas SemVer ou concorrência/crash-recovery de instalação. Use diretórios privados sob controle do operador; não instale ou execute pacotes desconhecidos.
+
+### Servidor e cluster nativos
+
+Em Linux/POSIX, o binário fornece um servidor TCP com JSON delimitado por newline, autenticação por token de ambiente, limites de mensagens e prazos de leitura/escrita. O coordenador particiona as linhas de uma matriz entre 2–4 endpoints, solicita resultados em paralelo e recompõe a saída em ordem. A resposta inclui a identificação declarada e a quantidade de linhas de cada nó. A falha de um nó encerra a tarefa, sem fingir um resultado local.
+
+```bash
+export ARANDU_CLUSTER_TOKEN="$(openssl rand -hex 32)"
+docker compose -f compose.cluster.yml build node-a
+docker compose -f compose.cluster.yml up -d --no-build node-a node-b
+docker compose -f compose.cluster.yml run --rm coordinator
+docker compose -f compose.cluster.yml down
+```
+
+A rede Docker é interna e não publica portas. Este protocolo NÃO usa TLS nem identidade criptográfica individual dos nós. Não exponha os workers à internet, use somente dados sintéticos e rede privada confiável; para máquinas distintas, é necessária rede privada autenticada (por exemplo VPN) e configuração por operador. O Compose configura dois nós em containers em um host; não comprova implantação multi-host em nuvem. O serviço público continua limitado às demonstrações fixas. Não há recuperação distribuída, agendamento dinâmico, tolerância a falhas, benchmark ou integração dos novos tipos à sintaxe .aru.
+
+### Critérios para 1.0 estável
+
+CI completo verde, teste de implantação multi-host com transporte autenticado e criptografado, validação Windows/macOS ou delimitação formal de plataformas, documentação de compatibilidade, segurança e benchmarks reprodutíveis. Esta RC não satisfaz todos os critérios; a versão estável ainda não foi lançada.
 
 ## Arandu 0.9.0-dev — AI, HPC, Cloud Lab e manifesto de pacote
 
 O núcleo C++17 local 0.8.0 passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48549831486). A nova atualização acrescenta kernels numéricos com entradas JSON, multiplicação de matrizes com 1–4 threads, regressão linear por mínimos quadrados, estatísticas, produto escalar e ativação sigmoide de um neurônio (inferência, não treinamento de redes neurais).
 
 ```bash
-g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -pthread native/main.cpp -o arandu-native -lssl -lcrypto
 ./arandu-native ai examples/math.json
 ./arandu-native ai examples/regression.json
 ./arandu-native worker < examples/regression.json
@@ -38,7 +123,7 @@ O laboratório abre em http://localhost:10000. CI inclui testes AI e gateway; a 
 O executável C++17 passa a incluir lexer, parser de expressões e blocos, emissor de bytecode e VM. O fluxo local não necessita de Python instalado. No Ubuntu 24.04, instale GCC e Boost.JSON conforme a seção anterior:
 
 ```bash
-g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
 ./arandu-native --version
 ./arandu-native run examples/hello.aru
 ./arandu-native compile examples/hello.aru -o hello.arbc
@@ -56,7 +141,7 @@ Runtime C++17 para executar o bytecode v1 sem Python instalado. Escolhemos C++ e
 
 ```bash
 sudo apt install g++ libboost-json1.83-dev
-g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native -lssl -lcrypto
 python -m arandu compile examples/hello.aru -o hello.arbc
 ./arandu-native hello.arbc
 ```

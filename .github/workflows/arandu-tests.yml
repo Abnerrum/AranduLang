@@ -26,8 +26,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: sudo apt-get update && sudo apt-get install -y g++ libboost-json1.83-dev
-      - run: g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror native/main.cpp -o /tmp/arandu-native
+      - run: sudo apt-get update && sudo apt-get install -y g++ libboost-json1.83-dev libssl-dev
+      - run: g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror native/main.cpp -o /tmp/arandu-native -lssl -lcrypto
       - run: python native/smoke.py /tmp/arandu-native
       - run: python -m arandu compile examples/hello.aru -o /tmp/hello.arbc
       - run: /tmp/arandu-native /tmp/hello.arbc
@@ -37,3 +37,27 @@ jobs:
       - run: python -m arandu vm /tmp/native-hello.arbc
       - run: python native/ai_smoke.py /tmp/arandu-native
       - run: ARANDU_NATIVE=/tmp/arandu-native python -m unittest discover -s web -p 'test_*.py' -v
+      - run: python native/release_smoke.py /tmp/arandu-native
+      - run: python native/tls_smoke.py /tmp/arandu-native
+      - shell: bash
+        run: python native/benchmark.py /tmp/arandu-native | tee /tmp/arandu-benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arandu-benchmark
+          path: /tmp/arandu-benchmark.json
+  cluster-containers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate two private Docker nodes
+        run: |
+          export ARANDU_CLUSTER_TOKEN="$(openssl rand -hex 32)"
+          trap 'docker compose -f compose.cluster.yml down --remove-orphans' EXIT
+          docker compose -f compose.cluster.yml build node-a
+          docker compose -f compose.cluster.yml up -d --no-build node-a node-b
+          for attempt in 1 2 3 4 5; do
+            if docker compose -f compose.cluster.yml run --rm --no-deps coordinator > /tmp/cluster.json; then break; fi
+            sleep 2
+          done
+          python3 -c 'import json; r=json.load(open("/tmp/cluster.json")); assert r["output"]==[[19,22],[43,50],[67,78],[91,106]]; assert r["nodes"]==[{"node":"node-a","rows":2},{"node":"node-b","rows":2}]; print(r)'

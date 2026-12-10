@@ -29,8 +29,13 @@ inline Mat multiply(const Mat& a,const Mat& b,unsigned workers){
     for(auto& job:jobs)job.get();
     return out;
 }
+} // namespace arandu_ai
+#include "mlp.hpp"
+namespace arandu_ai {
 inline V execute(const j::object& req){
     auto op=str(req.at("op"));
+    if(op=="train_mlp")return train_mlp(req);
+    if(op=="predict_mlp")return predict_mlp(req);
     if(op=="mean"||op=="stats"){
         auto x=vector(req.at("x"));double avg=mean(x),sum=0;
         for(double v:x)sum+=(v-avg)*(v-avg);
