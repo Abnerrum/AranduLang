@@ -4,9 +4,51 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.9.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 1.0.0-rc.1 | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu 1.0.0-rc.1 — candidato experimental a lançamento
+
+A versão 0.9.0-dev passou no [CI](https://github.com/Abnerrum/AranduLang/actions/runs/48551585706) e permanece no [Cloud Lab público](https://arandulang.onrender.com). A RC é mantida em uma branch separada para não interromper a hospedagem. Não é uma versão estável.
+
+### Treinamento neural nativo
+
+```bash
+g++ -std=c++17 -O2 -pthread -Wall -Wextra native/main.cpp -o arandu-native
+./arandu-native ai examples/xor.json
+```
+
+MLP binária de uma camada oculta, sigmoide e backpropagation em lote, com entropia cruzada, inicialização determinística e limites de custo. A saída contém pesos, biases, perda inicial/final, acurácia de treinamento e previsões. A operação predict_mlp recebe o objeto model e uma matriz x. XOR é uma demonstração de aprendizado no conjunto de treinamento, não uma avaliação de generalização.
+
+### Pacotes offline
+
+```bash
+./arandu-native pkg install registry ./installed hello 1.0.0
+./arandu-native pkg list ./installed
+./arandu-native pkg run ./installed hello 1.0.0
+./arandu-native pkg remove ./installed hello 1.0.0
+```
+
+Registry local confiável: NAME/VERSION/manifest.json e main.aru. O campo dependencies é um objeto de nomes para versões exatas. O instalador resolve dependências e rejeita ciclos antes de gravar, compila os entrypoints e bloqueia remoção de dependências em uso. Não oferece importação de módulos, registry remoto, assinatura de artefatos, faixas SemVer ou concorrência/crash-recovery de instalação. Use diretórios privados sob controle do operador; não instale ou execute pacotes desconhecidos.
+
+### Servidor e cluster nativos
+
+Em Linux/POSIX, o binário fornece um servidor TCP com JSON delimitado por newline, autenticação por token de ambiente, limites de mensagens e prazos de leitura/escrita. O coordenador particiona as linhas de uma matriz entre 2–4 endpoints, solicita resultados em paralelo e recompõe a saída em ordem. A resposta inclui a identificação declarada e a quantidade de linhas de cada nó. A falha de um nó encerra a tarefa, sem fingir um resultado local.
+
+```bash
+export ARANDU_CLUSTER_TOKEN="$(openssl rand -hex 32)"
+docker compose -f compose.cluster.yml build node-a
+docker compose -f compose.cluster.yml up -d --no-build node-a node-b
+docker compose -f compose.cluster.yml run --rm coordinator
+docker compose -f compose.cluster.yml down
+```
+
+A rede Docker é interna e não publica portas. Este protocolo NÃO usa TLS nem identidade criptográfica individual dos nós. Não exponha os workers à internet, use somente dados sintéticos e rede privada confiável; para máquinas distintas, é necessária rede privada autenticada (por exemplo VPN) e configuração por operador. O Compose configura dois nós em containers em um host; não comprova implantação multi-host em nuvem. O serviço público continua limitado às demonstrações fixas. Não há recuperação distribuída, agendamento dinâmico, tolerância a falhas, benchmark ou integração dos novos tipos à sintaxe .aru.
+
+### Critérios para 1.0 estável
+
+CI completo verde, teste de implantação multi-host com transporte autenticado e criptografado, validação Windows/macOS ou delimitação formal de plataformas, documentação de compatibilidade, segurança e benchmarks reprodutíveis. Esta RC não satisfaz todos os critérios; a versão estável ainda não foi lançada.
 
 ## Arandu 0.9.0-dev — AI, HPC, Cloud Lab e manifesto de pacote
 
