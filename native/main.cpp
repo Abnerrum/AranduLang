@@ -121,15 +121,39 @@ public:
         fail("bytecode sem termino");
     }
 };
+#include "compiler.hpp"
+#include <filesystem>
+std::string read_limited(const std::string& path,size_t limit){
+    std::ifstream file(path,std::ios::binary);if(!file)fail("arquivo indisponivel: "+path);
+    std::string data(limit+1,'\0');
+    file.read(data.data(),static_cast<std::streamsize>(data.size()));
+    if(file.bad())fail("erro de leitura");
+    data.resize(static_cast<size_t>(file.gcount()));
+    if(data.size()>limit)fail("arquivo grande demais");
+    return data;
+}
+void execute(const j::object& program){
+    if(str(program.at("format"))!="arandu-bytecode"||program.at("version").as_int64()!=1)fail("formato invalido");
+    Env env;VM vm(program.at("functions").as_object());vm.frame(program.at("main").as_array(),env,0);
+}
 int main(int argc,char** argv) {
     try {
-        if(argc!=2) fail("uso: arandu-native arquivo.arbc");
-        std::ifstream file(argv[1],std::ios::binary); if(!file) fail("arquivo indisponivel");
-        std::string data(2000001,'\0'); file.read(data.data(),static_cast<std::streamsize>(data.size())); data.resize(static_cast<size_t>(file.gcount()));
-        if(data.size()>2000000) fail("bytecode grande demais");
-        auto program=j::parse(data).as_object();
-        if(str(program.at("format"))!="arandu-bytecode"||program.at("version").as_int64()!=1) fail("formato invalido");
-        Env env; VM vm(program.at("functions").as_object()); vm.frame(program.at("main").as_array(),env,0);
+        if(argc==2 && std::string(argv[1])=="--version"){
+            std::cout<<"Arandu Native 0.8.0-dev\n";
+        }else if(argc==3 && std::string(argv[1])=="run"){
+            execute(arandu_compiler::compile_source(read_limited(argv[2],100000)));
+        }else if(argc==5 && std::string(argv[1])=="compile" && std::string(argv[3])=="-o"){
+            namespace fs=std::filesystem;
+            if(fs::weakly_canonical(argv[2])==fs::weakly_canonical(argv[4]) ||
+               (fs::exists(argv[4])&&fs::equivalent(argv[2],argv[4])))fail("saida deve ser diferente da fonte");
+            auto program=arandu_compiler::compile_source(read_limited(argv[2],100000));
+            auto data=j::serialize(program);
+            if(data.size()>2000000)fail("bytecode grande demais");
+            std::ofstream out(argv[4],std::ios::binary);out<<data<<'\n';
+            out.close();if(!out)fail("erro ao gravar bytecode");
+        }else if(argc==2 || (argc==3&&std::string(argv[1])=="vm")){
+            execute(j::parse(read_limited(argv[argc-1],2000000)).as_object());
+        }else fail("uso: arandu-native run fonte.aru | compile fonte.aru -o saida.arbc | vm saida.arbc");
         return 0;
     } catch(const std::exception& e) { std::cerr<<"Arandu Native: "<<e.what()<<'\n'; return 1; }
 }
