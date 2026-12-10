@@ -143,15 +143,15 @@ void execute(const j::object& program){
 int main(int argc,char** argv) {
     try {
         if(argc==2 && std::string(argv[1])=="--version"){
-            std::cout<<"Arandu Native 1.0.0-rc.1\n";
+            std::cout<<"Arandu Native 1.0.0-rc.2\n";
          }else if(argc>=3 && std::string(argv[1])=="pkg"){
             arandu_pkg::command(argc,argv);
         }else if(argc==5 && std::string(argv[1])=="serve-node"){
             arandu_cluster::serve(argv[2],arandu_cluster::port(argv[3]),argv[4]);
-        }else if(argc>=5 && argc<=7 && std::string(argv[1])=="cluster"){
+        }else if(argc>=5 && argc<=7 && (std::string(argv[1])=="cluster"||std::string(argv[1])=="cluster-retry")){
             std::vector<std::string> nodes;
             for(int i=3;i<argc;++i)nodes.emplace_back(argv[i]);
-            std::cout<<j::serialize(arandu_cluster::distributed_matmul(j::parse(read_limited(argv[2],262144)).as_object(),nodes))<<'\n';
+            std::cout<<j::serialize(arandu_cluster::distributed_matmul(j::parse(read_limited(argv[2],262144)).as_object(),nodes,std::string(argv[1])=="cluster-retry"))<<'\n';
         }else if(argc==2 && std::string(argv[1])=="worker"){
             // One bounded JSON request on stdin; orchestration/transport is external.
             std::string data(2000001,'\0');std::cin.read(data.data(),static_cast<std::streamsize>(data.size()));
