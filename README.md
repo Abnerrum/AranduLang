@@ -4,9 +4,26 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.4.0 | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.5.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Versão 0.5.0-dev — Runtime unificado (em validação)
+
+O comando `python -m arandu run arquivo.aru` aceita código local, tarefas distribuídas e funções map no mesmo programa. Os comandos legados exec e map continuam disponíveis. O exemplo [unified.aru](examples/unified.aru) usa funções e variáveis locais, executa mapas com políticas public/restricted e imprime resultados na ordem do programa.
+
+```bash
+python -m arandu run examples/hello.aru
+python -m unittest discover -s tests -v
+```
+
+Para o exemplo misto, inicie os dois workers e defina ARANDU_TOKEN conforme a seção Execução manual. Então execute:
+
+```bash
+python -m arandu run examples/unified.aru
+```
+
+Declarações node/policy/data e fn são coletadas antes da execução. Tarefas, blocos parallel, map, show e instruções locais de nível superior executam na ordem escrita. Resultados distribuídos são exibidos por show, mas não podem ser utilizados diretamente em expressões locais ou reenviados via map; listas map continuam sendo literais JSON. Se houver map, todas as funções declaradas devem ser compatíveis com as regras de funções distribuídas (sem print). O Studio permanece local. Não há isolamento auditado nem nuvem real. Seis novos testes foram adicionados, ainda sem confirmação de execução nesta branch. A implementação continua em Python.
 
 ## Novidades da versão 0.4.0 — Núcleo próprio e Arandu Studio
 
