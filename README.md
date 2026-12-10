@@ -4,9 +4,26 @@
   <img src="assets/arandulang-logo.webp" alt="AranduLang — Distributed Intelligence" width="400">
 </p>
 
-Versão experimental 0.7.1-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
+Versão experimental 0.8.0-dev | Projeto de Extensão Integrador — Computação Distribuída | 2027
 
 Uma DSL declarativa implementada em Python, com interpretador, biblioteca de mineração de dados e grafos, escalonador de tarefas e trabalhadores HTTP independentes. Não exige instalação de bibliotecas externas. Nome e identidade provisórios, sem pesquisa de marca concluída.
+
+## Arandu Native 0.8.0-dev — compilador nativo (em validação)
+
+O executável C++17 passa a incluir lexer, parser de expressões e blocos, emissor de bytecode e VM. O fluxo local não necessita de Python instalado. No Ubuntu 24.04, instale GCC e Boost.JSON conforme a seção anterior:
+
+```bash
+g++ -std=c++17 -O2 -Wall -Wextra native/main.cpp -o arandu-native
+./arandu-native --version
+./arandu-native run examples/hello.aru
+./arandu-native compile examples/hello.aru -o hello.arbc
+./arandu-native vm hello.arbc
+sh native/compiler_smoke.sh ./arandu-native
+```
+
+O compilador gera o mesmo formato de bytecode v1 da implementação Python. A cobertura é o subconjunto local: variáveis, funções, recursão, condições, laços, operadores aritméticos, booleanos e comparações. Não há compilação de task/map/node/data, IA, servidor ou Studio nativos. Inteiros limitados a 64 bits, limites de tamanho em bytes e diferenças numéricas/formatação permanecem. O código-fonte não pode ser sobrescrito pelo comando compile. O runtime não constitui uma sandbox auditada.
+
+A versão 0.7.1-dev passou no [GitHub Actions](https://github.com/Abnerrum/AranduLang/actions/runs/48547427528). A nova versão inclui sete verificações adicionais em shell (sem Python) e testes de interoperabilidade entre compilador C++ e VM Python. A execução desses novos testes deve ser confirmada antes da integração à main.
 
 ## Arandu Native — 0.7.1-dev
 
