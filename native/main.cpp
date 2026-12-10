@@ -141,6 +141,18 @@ int main(int argc,char** argv) {
     try {
         if(argc==2 && std::string(argv[1])=="--version"){
             std::cout<<"Arandu Native 0.9.0-dev\n";
+        }else if(argc==2 && std::string(argv[1])=="worker"){
+            // One bounded JSON request on stdin; orchestration/transport is external.
+            std::string data(2000001,'\0');std::cin.read(data.data(),static_cast<std::streamsize>(data.size()));
+            data.resize(static_cast<size_t>(std::cin.gcount()));
+            if(data.size()>2000000)fail("requisicao grande demais");
+            std::cout<<j::serialize(arandu_ai::execute(j::parse(data).as_object()))<<'\n';
+        }else if(argc==3 && std::string(argv[1])=="package"){
+            auto manifest=j::parse(read_limited(argv[2],65536)).as_object();
+            const auto name=str(manifest.at("name")),version=str(manifest.at("version"));
+            static const std::regex n("[A-Za-z][A-Za-z0-9_-]{0,63}"),v("[0-9]+\\.[0-9]+\\.[0-9]+");
+            if(!std::regex_match(name,n)||!std::regex_match(version,v))fail("manifesto invalido");
+            std::cout<<j::serialize(j::object{{"name",name},{"version",version},{"valid",true}})<<'\n';
         }else if(argc==3 && std::string(argv[1])=="ai"){
             std::cout<<j::serialize(arandu_ai::execute(j::parse(read_limited(argv[2],2000000)).as_object()))<<'\n';
         }else if(argc==3 && std::string(argv[1])=="run"){
